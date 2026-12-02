@@ -1,0 +1,139 @@
+name: Build & Release DragonGlass
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build Android APK & USB Server DEX
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK platform 36 and build-tools
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Build DragonGlass APK
+        run: |
+          gradle -p android assembleDebug --no-daemon
+          cp android/app/build/outputs/apk/debug/app-debug.apk DragonGlass.apk
+
+      - name: Build standalone dragonglass-server.jar (DEX)
+        shell: bash
+        run: |
+          KOTLIN_STDLIB=$(find "$HOME/.gradle/caches" -name "kotlin-stdlib-2.0.21.jar" | head -n 1)
+          CLASSES_DIR="android/app/build/tmp/kotlin-classes/debug"
+          mapfile -t SERVER_CLASSES < <(
+            find "$CLASSES_DIR/com/screenglass/app/shell" \
+                 "$CLASSES_DIR/com/screenglass/app/model" \
+                 "$CLASSES_DIR/com/screenglass/app/protocol" \
+                 -name "*.class"
+            find "$CLASSES_DIR/com/screenglass/app/capture" -name "VideoEncoder*.class"
+            find "$CLASSES_DIR/com/screenglass/app/transport" \( -name "StreamTransport*.class" -o -name "TcpTransport*.class" \)
+          )
+          "$ANDROID_HOME/build-tools/36.0.0/d8" \
+            --min-api 26 \
+            --lib "$ANDROID_HOME/platforms/android-36/android.jar" \
+            --output dragonglass-server.jar \
+            "${SERVER_CLASSES[@]}" \
+            "$KOTLIN_STDLIB"
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dragonglass-android
+          path: |
+            DragonGlass.apk
+            dragonglass-server.jar
+
+  build-windows:
+    name: Test & Build DragonGlass.exe
+    needs: build-android
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download dragonglass-server.jar
+        uses: actions/download-artifact@v4
+        with:
+          name: dragonglass-android
+          path: pc/screenglass/assets
+          pattern: dragonglass-server.jar
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Create venv and install dependencies
+        shell: pwsh
+        run: |
+          python -m venv pc\.venv
+          pc\.venv\Scripts\python.exe -m pip install --upgrade pip
+          pc\.venv\Scripts\python.exe -m pip install -r pc\requirements.txt pyinstaller
+
+      - name: Run unit tests
+        shell: pwsh
+        run: |
+          pc\.venv\Scripts\python.exe -m unittest discover -s pc/tests -t pc -v
+
+      - name: Build DragonGlass.exe
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File pc\build_exe.ps1
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: dragonglass-windows
+          path: pc/dist/DragonGlass.exe
+
+  publish-release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-android, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dragonglass-android
+          path: release-files
+          pattern: DragonGlass.apk
+
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dragonglass-windows
+          path: release-files
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-files/DragonGlass.exe
+            release-files/DragonGlass.apk
+          generate_release_notes: true

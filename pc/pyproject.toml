@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "screenglass-pc"
+version = "0.1.0"
+description = "Receptor local en Windows para reflejar la pantalla de Android con Screenglass"
+requires-python = ">=3.11"
+dependencies = [
+    "av>=13.0.0",
+    "numpy>=2.0.0",
+    "Pillow>=10.4.0",
+    "PySide6>=6.7.0",
+    "pywin32>=306; sys_platform == 'win32'",
+]
+
+[project.scripts]
+screenglass = "screenglass.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["screenglass*"]

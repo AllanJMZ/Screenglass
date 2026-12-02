@@ -1,0 +1,46 @@
+# General
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Python (pc/)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+pc/recordings/
+pc/screenglass/assets/dragonglass-server.jar
+*.mp4
+*.mkv
+
+# Android / Gradle (android/)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/*.iml
+android/captures/
+android/.cxx/
+android/.externalNativeBuild/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.keystore
+*.jks
+
+# Editors
+.vscode/
+*.swp
+*.swo
+

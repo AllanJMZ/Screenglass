@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">DragonGlass</string>
+    <string name="host_hint">IP de la PC (ej. 192.168.1.50)</string>
+    <string name="port_hint">Puerto (por defecto 27183)</string>
+    <string name="mode_wifi">Wi-Fi / IP</string>
+    <string name="mode_usb">Cable USB (ADB)</string>
+    <string name="mode_bluetooth">Bluetooth</string>
+    <string name="action_start">Iniciar reflejo</string>
+    <string name="action_stop">Detener reflejo</string>
+    <string name="status_idle">Estado: inactivo</string>
+    <string name="notification_channel_name">Transmisión de pantalla</string>
+    <string name="notification_title">DragonGlass activo</string>
+    <string name="notification_text">Reflejando la pantalla hacia la PC</string>
+    <string name="accessibility_service_label">DragonGlass Control Táctil</string>
+    <string name="accessibility_service_description">Permite controlar la pantalla con el mouse desde DragonGlass PC (toques, arrastres y navegación).</string>
+    <string name="action_enable_control">Activar control con mouse (Accesibilidad)</string>
+    <string name="control_enabled">Control con mouse (Wi-Fi/USB): ACTIVO</string>
+    <string name="control_disabled">Control con mouse (Wi-Fi): desactivado — pulsa para activar</string>
+</resources>
